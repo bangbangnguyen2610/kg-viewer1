@@ -1,16 +1,56 @@
 /**
  * D1 Client Library for Knowledge Graph
- * Connects to D1 database via AI Hub API
+ *
+ * On Cloudflare Pages: Uses D1 binding directly (env.DB)
+ * On local/fallback: Uses AI Hub API
  *
  * Resource: d1-gvn
  * Database: ab713775-ea2f-44fc-9cd2-991a21b7817f (gvn-knowledge-graph)
  */
 
-// Configuration
+import { getRequestContext } from '@cloudflare/next-on-pages'
+
+// Configuration for AI Hub fallback
 const AI_HUB_BASE_URL = process.env.AI_HUB_BASE_URL || 'https://ai-hub.gearvn.com/api'
 const AI_HUB_API_KEY = process.env.AI_HUB_API_KEY || ''
 const D1_RESOURCE_SLUG = process.env.D1_RESOURCE_SLUG || 'd1-gvn'
 const D1_DATABASE_UUID = process.env.D1_DATABASE_UUID || 'ab713775-ea2f-44fc-9cd2-991a21b7817f'
+
+// Get D1 binding from Cloudflare context
+function getD1Binding(): D1Database | null {
+  try {
+    const ctx = getRequestContext()
+    return ctx.env?.DB || null
+  } catch {
+    return null
+  }
+}
+
+// D1Database type for Cloudflare
+interface D1Database {
+  prepare(query: string): D1PreparedStatement
+  exec(query: string): Promise<D1ExecResult>
+}
+
+interface D1PreparedStatement {
+  all<T>(): Promise<D1Result<T>>
+  run(): Promise<D1Result<unknown>>
+}
+
+interface D1Result<T> {
+  results: T[]
+  success: boolean
+  meta: {
+    changes: number
+    last_row_id: number
+    duration: number
+  }
+}
+
+interface D1ExecResult {
+  count: number
+  duration: number
+}
 
 // Types
 export interface KGEntity {
@@ -109,7 +149,17 @@ interface AIHubQueryResponse<T> {
 }
 
 // Query function - for SELECT
+// Uses D1 binding if available, falls back to AI Hub API
 async function queryD1<T>(sql: string): Promise<T[]> {
+  const db = getD1Binding()
+
+  // Use D1 binding directly if available
+  if (db) {
+    const result = await db.prepare(sql).all<T>()
+    return result.results || []
+  }
+
+  // Fallback to AI Hub API
   const response = await fetch(`${AI_HUB_BASE_URL}/v1/query/execute`, {
     method: 'POST',
     headers: {
@@ -138,7 +188,20 @@ async function queryD1<T>(sql: string): Promise<T[]> {
 }
 
 // Execute function - for INSERT/UPDATE/DELETE
+// Uses D1 binding if available, falls back to AI Hub API
 async function executeD1(sql: string): Promise<{ changes: number; lastRowId: number }> {
+  const db = getD1Binding()
+
+  // Use D1 binding directly if available
+  if (db) {
+    const result = await db.prepare(sql).run()
+    return {
+      changes: result.meta?.changes || 0,
+      lastRowId: result.meta?.last_row_id || 0,
+    }
+  }
+
+  // Fallback to AI Hub API
   const response = await fetch(`${AI_HUB_BASE_URL}/v1/query/command`, {
     method: 'POST',
     headers: {

@@ -40,10 +40,24 @@ export async function GET() {
   return NextResponse.json(currentSession)
 }
 
+interface RequestBody {
+  action: 'start' | 'log' | 'entity' | 'complete' | 'error' | 'reset'
+  meeting?: string
+  message?: string
+  type?: 'info' | 'step' | 'entity' | 'success' | 'error' | 'complete'
+  data?: unknown
+  entity?: {
+    name: string
+    type: string
+    confidence: number
+    [key: string]: unknown
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { action, ...data } = body
+    const body = await request.json() as RequestBody
+    const { action, meeting, message, type, data, entity } = body
 
     switch (action) {
       case 'start':
@@ -51,13 +65,13 @@ export async function POST(request: NextRequest) {
         currentSession = {
           runId: `run-${Date.now()}`,
           status: 'running',
-          meeting: data.meeting,
+          meeting: meeting,
           startedAt: new Date().toISOString(),
           logs: [{
             id: `log-${Date.now()}`,
             timestamp: new Date().toISOString(),
             type: 'info',
-            message: `🚀 Extraction started for: ${data.meeting}`
+            message: `🚀 Extraction started for: ${meeting}`
           }],
           entities: [],
           stats: { totalEntities: 0, autoApproved: 0, needsReview: 0 }
@@ -69,28 +83,30 @@ export async function POST(request: NextRequest) {
         currentSession.logs.push({
           id: `log-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
           timestamp: new Date().toISOString(),
-          type: data.type || 'info',
-          message: data.message,
-          data: data.data
+          type: type || 'info',
+          message: message || '',
+          data: data
         })
         break
 
       case 'entity':
         // Add extracted entity
-        currentSession.entities.push(data.entity)
-        currentSession.stats.totalEntities++
-        if (data.entity.confidence >= 0.95) {
-          currentSession.stats.autoApproved++
-        } else {
-          currentSession.stats.needsReview++
+        if (entity) {
+          currentSession.entities.push(entity)
+          currentSession.stats.totalEntities++
+          if (entity.confidence >= 0.95) {
+            currentSession.stats.autoApproved++
+          } else {
+            currentSession.stats.needsReview++
+          }
+          currentSession.logs.push({
+            id: `log-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+            timestamp: new Date().toISOString(),
+            type: 'entity',
+            message: `📦 Extracted: ${entity.name} (${entity.type}) - ${(entity.confidence * 100).toFixed(0)}%`,
+            data: entity
+          })
         }
-        currentSession.logs.push({
-          id: `log-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-          timestamp: new Date().toISOString(),
-          type: 'entity',
-          message: `📦 Extracted: ${data.entity.name} (${data.entity.type}) - ${(data.entity.confidence * 100).toFixed(0)}%`,
-          data: data.entity
-        })
         break
 
       case 'complete':
@@ -111,7 +127,7 @@ export async function POST(request: NextRequest) {
           id: `log-${Date.now()}`,
           timestamp: new Date().toISOString(),
           type: 'error',
-          message: `❌ Error: ${data.message}`
+          message: `❌ Error: ${message}`
         })
         break
 

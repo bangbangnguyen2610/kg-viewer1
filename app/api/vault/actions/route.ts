@@ -1,9 +1,18 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createVaultWriter } from "@/lib/vault-writer"
 
+interface ActionRequestBody {
+  action: string
+  path?: string
+  entityType?: string
+  reason?: string
+  updates?: Record<string, unknown>
+  targetPath?: string
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
+    const body = await request.json() as ActionRequestBody
     const { action, path, entityType, reason, updates } = body
 
     const writer = createVaultWriter()

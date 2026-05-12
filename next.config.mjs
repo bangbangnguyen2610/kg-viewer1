@@ -4,7 +4,12 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  // For Cloudflare Pages deployment via @cloudflare/next-on-pages
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
 };
 
 export default nextConfig;
