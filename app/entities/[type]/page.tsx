@@ -30,7 +30,8 @@ interface Entity {
     department?: string
     role?: string
     extraction_date?: string
-    [key: string]: unknown
+    tags?: string[]
+    [key: string]: string | number | boolean | string[] | undefined
   }
   content: string
 }

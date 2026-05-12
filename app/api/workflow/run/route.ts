@@ -1,11 +1,8 @@
 // POST /api/workflow/run - Start a workflow execution
 import { NextRequest, NextResponse } from 'next/server'
 import { KG_EXTRACTION_WORKFLOW } from '@/lib/workflow/definitions'
-import { WorkflowRun, WorkflowEvent } from '@/lib/workflow/types'
-
-// Store active runs in memory (in production, use Redis/DB)
-const activeRuns = new Map<string, WorkflowRun>()
-const runEvents = new Map<string, WorkflowEvent[]>()
+import { WorkflowRun } from '@/lib/workflow/types'
+import { setRun, getRun, getAllRuns, setEvents, getEvents } from '@/lib/workflow/run-store'
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,8 +28,8 @@ export async function POST(request: NextRequest) {
       stepResults: [],
     }
 
-    activeRuns.set(runId, run)
-    runEvents.set(runId, [])
+    setRun(runId, run)
+    setEvents(runId, [])
 
     // Return immediately, client will poll for status
     return NextResponse.json({
@@ -63,35 +60,16 @@ export async function GET(request: NextRequest) {
 
   if (!runId) {
     // List all runs
-    const runs = Array.from(activeRuns.values())
+    const runs = getAllRuns()
     return NextResponse.json({ runs })
   }
 
-  const run = activeRuns.get(runId)
+  const run = getRun(runId)
   if (!run) {
     return NextResponse.json({ error: 'Run not found' }, { status: 404 })
   }
 
-  const events = runEvents.get(runId) || []
+  const events = getEvents(runId)
 
   return NextResponse.json({ run, events })
-}
-
-// Helper to update run (called from other endpoints)
-export function updateRun(runId: string, updates: Partial<WorkflowRun>) {
-  const run = activeRuns.get(runId)
-  if (run) {
-    Object.assign(run, updates)
-    activeRuns.set(runId, run)
-  }
-}
-
-export function addEvent(runId: string, event: WorkflowEvent) {
-  const events = runEvents.get(runId) || []
-  events.push(event)
-  runEvents.set(runId, events)
-}
-
-export function getRun(runId: string): WorkflowRun | undefined {
-  return activeRuns.get(runId)
 }

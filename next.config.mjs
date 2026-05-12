@@ -4,6 +4,7 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  // For Cloudflare Pages deployment via @cloudflare/next-on-pages
 };
 
 export default nextConfig;

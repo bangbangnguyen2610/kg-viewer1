@@ -125,8 +125,8 @@ const nodeTypes = {
 }
 
 export function ExtractionGraph({ history, onNodeClick }: ExtractionGraphProps) {
-  const [nodes, setNodes, onNodesChange] = useNodesState([])
-  const [edges, setEdges, onEdgesChange] = useEdgesState([])
+  const [nodes, setNodes, onNodesChange] = useNodesState([] as Node[])
+  const [edges, setEdges, onEdgesChange] = useEdgesState([] as Edge[])
 
   React.useEffect(() => {
     if (!history || history.length === 0) return

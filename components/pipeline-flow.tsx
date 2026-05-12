@@ -20,7 +20,7 @@ interface PipelineStats {
   entities: number
 }
 
-interface CustomNodeData {
+interface CustomNodeData extends Record<string, unknown> {
   label: string
   count: number
   icon: React.ComponentType<{ className?: string }>

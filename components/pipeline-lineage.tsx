@@ -67,7 +67,11 @@ interface ApprovedEntity {
     type: string
     source_run?: string
     source_meeting?: string
+    source_runs?: string[]
+    source_meetings?: string[]
+    merged_from?: string[]
     created_at?: string
+    verified?: boolean
   }
 }
 
