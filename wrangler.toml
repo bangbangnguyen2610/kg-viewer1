@@ -1,0 +1,10 @@
+name = "kg-viewer1"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = ".vercel/output/static"
+
+# D1 Database binding (for future use when accessing D1 directly)
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "gvn-knowledge-graph"
+# database_id = "ab713775-ea2f-44fc-9cd2-991a21b7817f"
